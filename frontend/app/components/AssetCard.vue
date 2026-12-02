@@ -15,7 +15,7 @@ const { features } = useFeatures()
   <article class="attic-panel attic-panel-interactive group flex min-w-0 flex-col overflow-hidden rounded-[18px]">
     <NuxtLink
       :to="`/assets/${asset.id}`"
-      :aria-label="asset.name"
+      :aria-label="asset.quantity === 0 ? `${asset.name}, out of stock` : asset.name"
       class="min-w-0 flex-1"
       :class="layout === 'grid' ? 'flex flex-col' : layout === 'list' ? 'flex' : 'flex sm:flex-col'"
     >
@@ -50,6 +50,7 @@ const { features } = useFeatures()
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <h3 class="line-clamp-2 break-words font-extrabold text-mist-950 dark:text-white">{{ asset.name }}</h3>
+              <AssetOutOfStockBadge v-if="asset.quantity === 0" />
               <span
                 v-if="features.conditions && asset.condition"
                 class="rounded-md bg-green-100 px-1.5 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400"
