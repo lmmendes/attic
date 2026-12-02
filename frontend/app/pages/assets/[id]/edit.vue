@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AssetAttributeValue, Asset, Category, Location, Condition, Tag } from '~/types/api'
-import { isValidAssetQuantity, QUANTITY_VALIDATION_MESSAGE } from '~/utils/assetValidation'
+import { isValidAssetQuantity, MAX_ASSET_QUANTITY, QUANTITY_VALIDATION_MESSAGE } from '~/utils/assetValidation'
 import { tagAssignment } from '~/utils/tags'
 
 definePageMeta({
@@ -536,7 +536,8 @@ async function submitForm() {
                 <input
                   v-model.number="form.quantity"
                   type="number"
-                  min="1"
+                  min="0"
+                  :max="MAX_ASSET_QUANTITY"
                   class="block w-full rounded-xl border-mist-200 bg-white px-4 py-3 text-sm text-mist-950 shadow-sm focus:border-attic-500 focus:ring-attic-500 dark:border-mist-600 dark:bg-mist-800 dark:text-white"
                 >
               </div>

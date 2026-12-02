@@ -294,10 +294,25 @@ func TestAPIKeysRESTAndMCPIntegration(t *testing.T) {
 	if imported["asset"].(map[string]any)["name"] != "Imported" {
 		t.Fatal("MCP import failed")
 	}
-	asset := call("create_asset", map[string]any{"body": map[string]any{"name": "MCP asset", "quantity": 1}}, 201)
+	asset := call("create_asset", map[string]any{"body": map[string]any{"name": "MCP asset"}}, 201)
 	id := asset["id"].(string)
-	call("get_asset", map[string]any{"id": id}, 200)
-	call("update_asset", map[string]any{"id": id, "body": map[string]any{"name": "Updated", "quantity": 2}}, 200)
+	if asset["quantity"] != float64(1) {
+		t.Fatalf("omitted MCP create quantity: got %v, want 1", asset["quantity"])
+	}
+	for _, change := range []struct {
+		body map[string]any
+		want float64
+	}{
+		{body: map[string]any{"name": "Used up", "quantity": 0}, want: 0},
+		{body: map[string]any{"name": "Renamed"}, want: 0},
+		{body: map[string]any{"name": "Restocked", "quantity": 2}, want: 2},
+	} {
+		call("update_asset", map[string]any{"id": id, "body": change.body}, 200)
+		saved := call("get_asset", map[string]any{"id": id}, 200)
+		if saved["quantity"] != change.want {
+			t.Fatalf("persisted MCP quantity: got %v, want %v", saved["quantity"], change.want)
+		}
+	}
 	attachment := call("upload_attachment", map[string]any{"id": id, "body": map[string]any{"filename": "readme.txt", "content_type": "text/plain", "content": base64.StdEncoding.EncodeToString([]byte("hello"))}}, 201)
 	call("get_attachment", map[string]any{"attachmentId": attachment["id"]}, 200)
 	call("delete_attachment", map[string]any{"attachmentId": attachment["id"]}, 204)

@@ -423,17 +423,21 @@ func (r *AssetRepository) Update(ctx context.Context, a *domain.Asset) error {
 	query := `
 		UPDATE assets
 		SET parent_id = $14, category_id = $2, location_id = $3, condition_id = $4, collection_id = $5,
-		    name = $6, description = $7, quantity = $8, attributes = $9, purchase_at = $10, purchase_price = $11, purchase_note = $12, notes = $13
+		    name = $6, description = $7, quantity = COALESCE($8, quantity), attributes = $9, purchase_at = $10, purchase_price = $11, purchase_note = $12, notes = $13
 		WHERE id = $1 AND deleted_at IS NULL
-		RETURNING updated_at
+		RETURNING updated_at, quantity
 	`
 	if a.Attributes == nil {
 		a.Attributes = []byte("{}")
 	}
+	var quantity *int
+	if !a.PreserveQuantity {
+		quantity = &a.Quantity
+	}
 	if err := tx.QueryRow(ctx, query,
 		a.ID, a.CategoryID, a.LocationID, a.ConditionID, a.CollectionID,
-		a.Name, a.Description, a.Quantity, a.Attributes, a.PurchaseAt, a.PurchasePrice, a.PurchaseNote, a.Notes, a.ParentID,
-	).Scan(&a.UpdatedAt); err != nil {
+		a.Name, a.Description, quantity, a.Attributes, a.PurchaseAt, a.PurchasePrice, a.PurchaseNote, a.Notes, a.ParentID,
+	).Scan(&a.UpdatedAt, &a.Quantity); err != nil {
 		return err
 	}
 	if err := replaceAssetCollections(ctx, tx, a); err != nil {
