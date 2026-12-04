@@ -2509,7 +2509,7 @@ components:
 
     ContainmentSummary:
       type: object
-      description: Includes this asset and all active descendants. Sums each purchase price times its own quantity once; missing prices contribute zero. Ancestor quantities do not multiply contents. Inventory statistics continue to count stored asset prices once.
+      description: Includes this asset and all active descendants. Sums each purchase price times its own quantity once; missing prices contribute zero. Ancestor quantities do not multiply contents. Inventory value also uses each asset’s own quantity.
       required: [total_value, unpriced_asset_count]
       properties:
         total_value: { type: number }
@@ -2581,6 +2581,8 @@ components:
           format: date
         quantity:
           type: integer
+          minimum: 0
+          maximum: 1000000
         attributes:
           description: Custom values by attribute key. URL fields contain a URLAttributeValue object with url and optional label.
           type: object
@@ -2655,7 +2657,10 @@ components:
           format: date
         quantity:
           type: integer
-          default: 1
+          minimum: 0
+          maximum: 1000000
+          nullable: true
+          description: Zero means out of stock. Omitted or null defaults to 1 on create and preserves the current quantity on update.
         attributes:
           description: Custom values by attribute key. URL fields contain a URLAttributeValue object with url and optional label.
           type: object

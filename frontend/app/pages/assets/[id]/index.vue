@@ -508,9 +508,12 @@ const warrantyStatus = computed((): { color: 'error' | 'warning' | 'success', te
                 class="text-xs font-semibold text-muted"
               >{{ asset.condition.label }}</span>
             </div>
-            <h1 class="break-words text-3xl font-extrabold tracking-[-0.04em] text-mist-950 dark:text-white md:text-4xl">
-              {{ asset.name }}
-            </h1>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 class="min-w-0 break-words text-3xl font-extrabold tracking-[-0.04em] text-mist-950 dark:text-white md:text-4xl">
+                {{ asset.name }}
+              </h1>
+              <AssetOutOfStockBadge v-if="asset.quantity === 0" />
+            </div>
           </div>
           <div class="flex gap-2 shrink-0">
             <UButton
