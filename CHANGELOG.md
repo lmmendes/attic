@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0](https://github.com/lmmendes/attic/compare/v2.8.1...v2.9.0) (2026-12-23)
+
+
+### Features
+
+* **assets:** support zero quantity and show out-of-stock status ([#171](https://github.com/lmmendes/attic/issues/171)) ([ee01280](https://github.com/lmmendes/attic/commit/ee0128041e449460808373ce9424db4be6fc7975))
+
 ## [2.8.1](https://github.com/lmmendes/attic/compare/v2.8.0...v2.8.1) (2026-10-29)
 
 
