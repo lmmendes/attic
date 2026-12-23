@@ -887,13 +887,19 @@ function openAdvanced(mode: 'advanced' | 'edit' = 'advanced') {
                   </div>
                 </td>
                 <td class="max-w-[360px] p-3">
-                  <NuxtLink
-                    :to="`/assets/${asset.id}`"
-                    class="text-sm font-bold text-mist-950 transition-colors hover:text-attic-500 focus-visible:text-attic-500 dark:text-white"
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <NuxtLink
+                      :to="`/assets/${asset.id}`"
+                      class="min-w-0 break-words text-sm font-bold text-mist-950 transition-colors hover:text-attic-500 focus-visible:text-attic-500 dark:text-white"
+                    >
+                      {{ asset.name }}
+                    </NuxtLink>
+                    <AssetOutOfStockBadge v-if="asset.quantity === 0" />
+                  </div>
+                  <p
+                    v-if="asset.description || asset.quantity !== 0"
+                    class="mt-0.5 truncate text-xs text-muted"
                   >
-                    {{ asset.name }}
-                  </NuxtLink>
-                  <p class="mt-0.5 truncate text-xs text-muted">
                     {{ asset.description || `${asset.quantity} ${asset.quantity === 1 ? 'item' : 'items'} in inventory` }}
                   </p>
                   <NuxtLink

@@ -49,6 +49,16 @@ describe('shared asset card', () => {
     wrapper.unmount()
   })
 
+  it('shows out-of-stock status only at zero quantity', async () => {
+    const wrapper = await mountSuspended(AssetCard, { props: { asset: { ...asset, quantity: 0 } } })
+    expect(wrapper.text()).toContain('Out of stock')
+    expect(wrapper.get('a').attributes('aria-label')).toBe('Graphics card, out of stock')
+
+    await wrapper.setProps({ asset })
+    expect(wrapper.text()).not.toContain('Out of stock')
+    wrapper.unmount()
+  })
+
   it('keeps contents actions outside the asset navigation link', async () => {
     const browse = vi.fn()
     const wrapper = await mountSuspended(AssetCard, {

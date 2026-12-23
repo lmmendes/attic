@@ -237,12 +237,16 @@ func (h *testAssetHandler) createAsset(w http.ResponseWriter, r *http.Request) {
 		CategoryID:     categoryID,
 		Name:           req.Name,
 		Description:    req.Description,
-		Quantity:       req.Quantity,
+		Quantity:       1,
 		Attributes:     req.Attributes,
 	}
 
-	if asset.Quantity <= 0 {
-		asset.Quantity = 1
+	if req.Quantity != nil {
+		if err := req.Quantity.validate(); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		asset.Quantity = int(*req.Quantity)
 	}
 
 	if req.LocationID != nil {
@@ -303,9 +307,12 @@ func (h *testAssetHandler) updateAsset(w http.ResponseWriter, r *http.Request) {
 	if categoryID == nil {
 		asset.Attributes = nil
 	}
-	asset.Quantity = req.Quantity
-	if asset.Quantity <= 0 {
-		asset.Quantity = 1
+	if req.Quantity != nil {
+		if err := req.Quantity.validate(); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		asset.Quantity = int(*req.Quantity)
 	}
 
 	if err := h.assetRepo.Update(r.Context(), asset); err != nil {
@@ -607,25 +614,39 @@ func Test_CreateAsset_InvalidCategoryID_ReturnsBadRequest(t *testing.T) {
 	}
 }
 
-func Test_CreateAsset_ZeroQuantity_DefaultsToOne(t *testing.T) {
-	h := newTestAssetHandler()
-	catID := uuid.New()
-
-	body := strings.NewReader(`{
-		"name": "Asset",
-		"category_id": "` + catID.String() + `",
-		"quantity": 0
-	}`)
-
-	req := httptest.NewRequest(http.MethodPost, "/api/assets", body)
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	h.createAsset(rec, req)
-
-	var resp domain.Asset
-	json.NewDecoder(rec.Body).Decode(&resp)
-	if resp.Quantity != 1 {
-		t.Errorf("expected quantity to default to 1, got %d", resp.Quantity)
+func Test_CreateAsset_Quantity(t *testing.T) {
+	for _, tt := range []struct {
+		name     string
+		field    string
+		status   int
+		quantity int
+	}{
+		{name: "omitted", status: http.StatusCreated, quantity: 1},
+		{name: "zero", field: `,"quantity":0`, status: http.StatusCreated, quantity: 0},
+		{name: "negative", field: `,"quantity":-1`, status: http.StatusBadRequest},
+		{name: "fractional", field: `,"quantity":1.5`, status: http.StatusBadRequest},
+		{name: "over maximum", field: `,"quantity":1000001`, status: http.StatusBadRequest},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newTestAssetHandler()
+			body := strings.NewReader(`{"name":"Asset","category_id":"` + uuid.NewString() + `"` + tt.field + `}`)
+			req := httptest.NewRequest(http.MethodPost, "/api/assets", body)
+			rec := httptest.NewRecorder()
+			h.createAsset(rec, req)
+			if rec.Code != tt.status {
+				t.Fatalf("got status %d, want %d: %s", rec.Code, tt.status, rec.Body)
+			}
+			if tt.status != http.StatusCreated {
+				return
+			}
+			var asset domain.Asset
+			if err := json.NewDecoder(rec.Body).Decode(&asset); err != nil {
+				t.Fatal(err)
+			}
+			if asset.Quantity != tt.quantity {
+				t.Errorf("got quantity %d, want %d", asset.Quantity, tt.quantity)
+			}
+		})
 	}
 }
 

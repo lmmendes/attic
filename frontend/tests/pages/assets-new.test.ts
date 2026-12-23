@@ -11,12 +11,12 @@ describe('New Asset Page', () => {
   })
 
   describe('form validation', () => {
-    it.each([0, -1, 1.5, Number.NaN, '', undefined])('rejects invalid quantity %s before create or update', (quantity) => {
+    it.each([-1, 1.5, 1_000_001, Number.NaN, '', undefined])('rejects invalid quantity %s before create or update', (quantity) => {
       expect(isValidAssetQuantity(quantity)).toBe(false)
-      expect(QUANTITY_VALIDATION_MESSAGE).toBe('Quantity must be a whole number of at least 1')
+      expect(QUANTITY_VALIDATION_MESSAGE).toBe('Quantity must be a whole number from 0 to 1,000,000')
     })
 
-    it.each([1, 2, 100])('accepts positive whole-number quantity %s', (quantity) => {
+    it.each([0, 1, 2, 1_000_000])('accepts whole-number quantity %s', (quantity) => {
       expect(isValidAssetQuantity(quantity)).toBe(true)
     })
 

@@ -135,6 +135,9 @@ func typeSchema(t reflect.Type, defs map[string]any) map[string]any {
 	if t.Kind() == reflect.Pointer {
 		return map[string]any{"anyOf": []any{typeSchema(t.Elem(), defs), map[string]any{"type": "null"}}}
 	}
+	if t == reflect.TypeFor[assetQuantity]() {
+		return map[string]any{"type": "integer", "minimum": 0, "maximum": maxAssetQuantity}
+	}
 	if t == reflect.TypeOf(uuid.UUID{}) {
 		return map[string]any{"type": "string", "format": "uuid"}
 	}

@@ -234,6 +234,9 @@ type Asset struct {
 	UpdatedAt          time.Time           `json:"updated_at"`
 	DeletedAt          *time.Time          `json:"-"`
 
+	// On update, preserve the stored quantity when the request omitted it.
+	PreserveQuantity bool `json:"-"`
+
 	// Populated by queries
 	Category       *Category   `json:"category,omitempty"`
 	Location       *Location   `json:"location,omitempty"`

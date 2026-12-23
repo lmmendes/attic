@@ -19,6 +19,18 @@ import (
 const maxAssetQuantity = 1000000
 const uncategorizedCategoryFilter = "uncategorized"
 
+type assetQuantity int
+
+func (q assetQuantity) validate() error {
+	if q < 0 {
+		return errors.New("quantity must be at least 0")
+	}
+	if q > maxAssetQuantity {
+		return errors.New("quantity exceeds maximum allowed value")
+	}
+	return nil
+}
+
 type CreateAssetRequest struct {
 	ParentID      json.RawMessage `json:"parent_id"`
 	CollectionIDs []string        `json:"collection_ids,omitempty"`
@@ -29,7 +41,7 @@ type CreateAssetRequest struct {
 	ConditionID   *string         `json:"condition_id,omitempty"`
 	Name          string          `json:"name"`
 	Description   *string         `json:"description,omitempty"`
-	Quantity      int             `json:"quantity"`
+	Quantity      *assetQuantity  `json:"quantity,omitempty"`
 	Attributes    json.RawMessage `json:"attributes,omitempty"`
 	PurchaseAt    *string         `json:"purchase_at,omitempty"`
 	PurchasePrice *float64        `json:"purchase_price,omitempty"`
@@ -49,7 +61,7 @@ type UpdateAssetRequest struct {
 	ConditionID    *string         `json:"condition_id,omitempty"`
 	Name           string          `json:"name"`
 	Description    *string         `json:"description,omitempty"`
-	Quantity       int             `json:"quantity"`
+	Quantity       *assetQuantity  `json:"quantity,omitempty"`
 	Attributes     json.RawMessage `json:"attributes,omitempty"`
 	PurchaseAt     *string         `json:"purchase_at,omitempty"`
 	PurchasePrice  *float64        `json:"purchase_price,omitempty"`
@@ -334,24 +346,25 @@ func (h *Handler) CreateAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	quantity := assetQuantity(1)
+	if req.Quantity != nil {
+		quantity = *req.Quantity
+	}
+	if err := quantity.validate(); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
 	asset := &domain.Asset{
 		OrganizationID: h.orgID,
 		CategoryID:     categoryID,
 		Name:           req.Name,
 		Description:    req.Description,
-		Quantity:       req.Quantity,
+		Quantity:       int(quantity),
 		Attributes:     req.Attributes,
 	}
 	if categoryID == nil {
 		asset.Attributes = nil
-	}
-
-	if asset.Quantity <= 0 {
-		asset.Quantity = 1
-	}
-	if asset.Quantity > maxAssetQuantity {
-		writeError(w, http.StatusBadRequest, "quantity exceeds maximum allowed value")
-		return
 	}
 
 	if req.LocationID != nil {
@@ -496,13 +509,13 @@ func (h *Handler) UpdateAsset(w http.ResponseWriter, r *http.Request) {
 	asset.CategoryID = categoryID
 	asset.Name = req.Name
 	asset.Description = req.Description
-	asset.Quantity = req.Quantity
-	if asset.Quantity <= 0 {
-		asset.Quantity = 1
-	}
-	if asset.Quantity > maxAssetQuantity {
-		writeError(w, http.StatusBadRequest, "quantity exceeds maximum allowed value")
-		return
+	asset.PreserveQuantity = req.Quantity == nil
+	if req.Quantity != nil {
+		if err := req.Quantity.validate(); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		asset.Quantity = int(*req.Quantity)
 	}
 	if features.Attributes {
 		if features.Plugins {
